@@ -15,13 +15,13 @@ An AI Limits–inspired live context window monitor for **Google Antigravity**.
 ### macOS / Linux
 
 ```bash
-git clone https://github.com/alperenakin74-cyber/agy-context-window.git ~/.gemini/config/plugins/context-window
+git clone https://github.com/alperen-akin/agy-context-window.git ~/.gemini/config/plugins/context-window
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/alperenakin74-cyber/agy-context-window.git "$env:USERPROFILE\.gemini\config\plugins\context-window"
+git clone https://github.com/alperen-akin/agy-context-window.git "$env:USERPROFILE\.gemini\config\plugins\context-window"
 ```
 
 Restart Antigravity or enable **Context Window** in the Plugins Manager.
