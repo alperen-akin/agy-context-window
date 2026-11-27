@@ -1,0 +1,6 @@
+{
+  "name": "context_window",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Live Context Window sidecar for Antigravity"
+}

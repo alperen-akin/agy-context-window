@@ -1,0 +1,26 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Context Window",
+  "description": "AI Limits tarzı canlı bağlam penceresi: sağ üst panelde açık sohbet, sol menüde tüm Antigravity sohbetleri.",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "Context Window",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Context"
+      },
+      {
+        "path": "/?view=all",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_FULL_PANE",
+        "title": "Context Window"
+      }
+    ]
+  }
+}
