@@ -3,7 +3,7 @@
   "args": ["main.mjs"],
   "restart_policy": "always",
   "display_name": "Context Window",
-  "description": "AI Limits tarzı canlı bağlam penceresi: sağ üst panelde açık sohbet, sol menüde tüm Antigravity sohbetleri.",
+  "description": "Live context window monitor for Google Antigravity: active conversation in the auxiliary pane and all conversations in the full pane.",
   "has_web_ui": true,
   "agent_permissions": {
     "allows_user_interactions": false

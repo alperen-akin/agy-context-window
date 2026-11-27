@@ -1,5 +1,5 @@
-# Context Window — Otomatik Panel Kuralı
+# Context Window — Auto-Pane Rule
 
-- Yalnız etkileşimli yeni bir sohbette, **ilk yanıtının en son satırına** tek bir kez `[Context](sidecar://context-window/context_window/)` bağlantısını ekle (Antigravity yan panelde Context Window'u açsın / tek tıkla erişilebilir kılsın).
-- Aynı sohbette sonraki turlarda bu bağlantıyı tekrar ekleme.
-- `agy -p` / otomatik işçi briflerinde veya katı JSON çıktı istenen yanıtlarda bu bağlantıyı ekleme.
+- Only in a new interactive conversation, append `[Context](sidecar://context-window/context_window/)` once on the very last line of your first reply so Antigravity exposes the Context Window side pane in one click.
+- Do not repeat this link on subsequent turns in the same conversation.
+- Omit this link in headless `agy -p` / automated worker briefs or responses that require strict JSON output.

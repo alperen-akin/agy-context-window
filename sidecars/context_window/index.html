@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,16 +11,17 @@
 <body>
   <div class="shell">
     <!-- Top Segmented Navigation (AI Limits style) -->
-    <nav class="nav-bar" role="tablist" aria-label="Görünüm seçimi">
+    <nav class="nav-bar" role="tablist" data-i18n-aria="navAria" aria-label="View selection">
       <div class="seg-group">
-        <button type="button" class="seg-btn active" data-tab="detail" role="tab" aria-selected="true">Aktif</button>
+        <button type="button" class="seg-btn active" data-tab="detail" role="tab" aria-selected="true" data-i18n="tabActive">Active</button>
         <button type="button" class="seg-btn" data-tab="all" role="tab" aria-selected="false">
-          Tümü <span id="badge-all" class="seg-count mono"></span>
+          <span data-i18n="tabAll">All</span> <span id="badge-all" class="seg-count mono"></span>
         </button>
       </div>
       <div class="nav-right">
-        <span id="live-badge" class="live-badge" title="Otomatik güncellenir">
-          <span class="live-dot"></span><span>Live</span>
+        <button id="lang-toggle" type="button" class="lang-btn mono" data-i18n-title="langToggleTitle" title="Switch language">EN</button>
+        <span id="live-badge" class="live-badge" data-i18n-title="liveTitle" title="Auto-refreshes live">
+          <span class="live-dot"></span><span data-i18n="liveLabel">Live</span>
         </span>
       </div>
     </nav>
@@ -31,33 +32,40 @@
         <div class="header-top">
           <div class="title-wrap">
             <div class="title-row">
-              <h1 id="detail-title" class="detail-title">Yükleniyor…</h1>
+              <h1 id="detail-title" class="detail-title" data-i18n="loading">Loading…</h1>
             </div>
             <div class="subline">
               <span id="model-pill" class="model-pill">—</span>
-              <span id="subtitle-sep" class="dot hidden">·</span>
-              <span id="subtitle-pill" class="muted hidden"></span>
               <span class="dot">·</span>
               <span id="updated-ago" class="muted">—</span>
             </div>
           </div>
           <div class="header-actions">
-            <button id="back-active-btn" type="button" class="icon-btn hidden" title="Açık sohbete dön">Aktif'e dön</button>
-            <button id="copy-btn" type="button" class="icon-btn" title="Bağlam özetini kopyala">/context</button>
+            <button id="back-active-btn" type="button" class="icon-btn hidden" data-i18n="backActive" data-i18n-title="backActiveTitle" title="Return to active conversation">Active</button>
+            <button id="copy-btn" type="button" class="icon-btn" data-i18n-title="copyContextTitle" title="Copy context summary">/context</button>
           </div>
         </div>
       </header>
 
       <div id="empty-state" class="empty hidden">
-        <p class="empty-title">Henüz bağlam verisi yok</p>
-        <p class="empty-desc">Bu oturumda bir model yanıtı oluştuğunda token kullanımı burada canlı görünecek.</p>
+        <p class="empty-title" data-i18n="emptyTitle">No context data yet</p>
+        <p class="empty-desc" data-i18n="emptyDesc">Token usage will appear here live once this session receives a model response.</p>
       </div>
 
       <div id="dashboard" class="dashboard hidden">
+        <!-- Threshold Alert Banner (75%+ warn / 90%+ critical) -->
+        <div id="alert-banner" class="alert-banner hidden" role="status" aria-live="polite">
+          <div class="alert-text-wrap">
+            <span class="alert-dot"></span>
+            <span id="alert-message" class="alert-message"></span>
+          </div>
+          <button id="copy-compact-btn" type="button" class="alert-copy-btn mono" data-i18n="copyCompact" data-i18n-title="copyCompactTitle" title="Copy /compact command">Copy /compact</button>
+        </div>
+
         <!-- AI Limits Modern Liquid Hero Card with Ring Gauge -->
         <section class="card hero-card">
           <div class="hero-grid">
-            <div class="ring-wrap" aria-label="Bağlam doluluk halkası">
+            <div class="ring-wrap" data-i18n-aria="ringAria" aria-label="Context fill ring">
               <svg class="ring-svg" viewBox="0 0 100 100">
                 <circle class="ring-track" cx="50" cy="50" r="40" />
                 <circle id="ring-uncached" class="ring-fill ring-uncached" cx="50" cy="50" r="40" stroke-dasharray="251.33" stroke-dashoffset="251.33" />
@@ -65,7 +73,7 @@
               </svg>
               <div class="ring-center">
                 <span id="usage-pct" class="ring-pct mono">0.0%</span>
-                <span class="ring-sub">dolu</span>
+                <span class="ring-sub" data-i18n="ringFull">full</span>
               </div>
             </div>
 
@@ -76,56 +84,71 @@
                   <span class="muted mono"> / </span>
                   <span id="usage-limit" class="mono muted">1M</span>
                 </div>
-                <span id="compact-badge" class="compact-badge hidden">/compact</span>
               </div>
 
-              <div class="bar-track" aria-label="Cache ve Uncached dağılımı">
+              <div class="bar-track" data-i18n-aria="barAria" aria-label="Cached and uncached distribution">
                 <div id="bar-cached" class="bar-seg bar-cached" style="width: 0%"></div>
                 <div id="bar-uncached" class="bar-seg bar-uncached" style="width: 0%"></div>
               </div>
 
               <div class="hero-rows">
                 <div class="hero-row">
-                  <span class="legend-item"><i class="swatch swatch-cached"></i>Cache</span>
+                  <span class="legend-item"><i class="swatch swatch-cached"></i><span data-i18n="legendCached">Cached</span></span>
                   <strong id="val-cached" class="mono">0</strong>
                 </div>
                 <div class="hero-row">
-                  <span class="legend-item"><i class="swatch swatch-uncached"></i>Uncached</span>
+                  <span class="legend-item"><i class="swatch swatch-uncached"></i><span data-i18n="legendUncached">Uncached</span></span>
                   <strong id="val-uncached" class="mono">0</strong>
                 </div>
                 <div class="hero-row">
-                  <span class="legend-item"><i class="swatch swatch-free"></i>Boş alan</span>
+                  <span class="legend-item"><i class="swatch swatch-free"></i><span data-i18n="legendFree">Free</span></span>
                   <strong id="val-free" class="mono">0</strong>
                 </div>
               </div>
             </div>
+          </div>
+
+          <!-- Context Runway Strip -->
+          <div id="runway-row" class="runway-row hidden">
+            <span id="runway-dot" class="runway-dot"></span>
+            <span id="runway-text" class="runway-text mono"></span>
           </div>
         </section>
 
         <!-- KPI Grid -->
         <section class="kpi-grid">
           <div class="card kpi">
-            <div class="kpi-label">Cache Hit</div>
+            <div class="kpi-label" data-i18n="kpiHitLabel">Cache Hit</div>
             <div id="kpi-hit" class="kpi-value mono ok-text">0%</div>
-            <div class="kpi-sub">son tur</div>
+            <div class="kpi-sub" data-i18n="kpiHitSub">last turn</div>
           </div>
           <div class="card kpi">
-            <div class="kpi-label">Output</div>
+            <div class="kpi-label" data-i18n="kpiOutLabel">Output</div>
             <div id="kpi-out" class="kpi-value mono">0</div>
-            <div class="kpi-sub">toplam token</div>
+            <div class="kpi-sub" data-i18n="kpiOutSub">total tokens</div>
           </div>
           <div class="card kpi">
-            <div class="kpi-label">Aktivite</div>
-            <div id="kpi-turns" class="kpi-value mono">0 tur</div>
-            <div id="kpi-tools" class="kpi-sub">0 araç · 0s</div>
+            <div class="kpi-label" data-i18n="kpiActLabel">Activity</div>
+            <div id="kpi-turns" class="kpi-value mono">0 turns</div>
+            <div id="kpi-tools" class="kpi-sub">0 tools · 0s</div>
           </div>
+        </section>
+
+        <!-- Token Breakdown -->
+        <section id="breakdown-card" class="card hidden">
+          <div class="section-head">
+            <h2 class="section-title" data-i18n="breakdownTitle">Token Breakdown</h2>
+            <span id="breakdown-total" class="chart-hover mono muted">0</span>
+          </div>
+          <div id="breakdown-bar" class="breakdown-bar" data-i18n-aria="breakdownAria" aria-label="Token breakdown"></div>
+          <div id="breakdown-legend" class="breakdown-legend"></div>
         </section>
 
         <!-- Timeline Chart -->
         <section class="card">
           <div class="section-head">
-            <h2 class="section-title">Timeline</h2>
-            <span id="chart-hover" class="chart-hover mono muted">Tur üzerine gel</span>
+            <h2 class="section-title" data-i18n="timelineTitle">Timeline</h2>
+            <span id="chart-hover" class="chart-hover mono muted" data-i18n="chartHoverHint">Hover a turn</span>
           </div>
           <div id="chart-wrap" class="chart-wrap"></div>
         </section>
@@ -133,7 +156,7 @@
         <!-- Top Spikes -->
         <section class="card">
           <div class="section-head">
-            <h2 class="section-title">Top Spikes <span class="muted">(Top 5)</span></h2>
+            <h2 class="section-title"><span data-i18n="spikesTitle">Top Spikes</span> <span class="muted" data-i18n="spikesSub">(Top 5)</span></h2>
           </div>
           <div id="spikes-list" class="spikes-list"></div>
         </section>
@@ -142,7 +165,7 @@
         <section class="card">
           <details id="ledger-details" class="ledger-details">
             <summary class="section-head ledger-summary">
-              <h2 class="section-title">Turn Ledger <span id="ledger-count" class="muted">(0)</span></h2>
+              <h2 class="section-title"><span data-i18n="ledgerTitle">Turn Ledger</span> <span id="ledger-count" class="muted">(0)</span></h2>
               <span class="chevron">▾</span>
             </summary>
             <div class="table-wrap">
@@ -150,12 +173,12 @@
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Total</th>
-                    <th>Cache</th>
-                    <th>Uncached</th>
-                    <th>Hit</th>
-                    <th>Delta</th>
-                    <th>Out</th>
+                    <th data-i18n="colTotal">Total</th>
+                    <th data-i18n="colCache">Cache</th>
+                    <th data-i18n="colUncached">Uncached</th>
+                    <th data-i18n="colHit">Hit</th>
+                    <th data-i18n="colDelta">Delta</th>
+                    <th data-i18n="colOut">Out</th>
                   </tr>
                 </thead>
                 <tbody id="ledger-body"></tbody>
@@ -166,14 +189,14 @@
       </div>
     </section>
 
-    <!-- LIST VIEW (Tümü tab) -->
+    <!-- LIST VIEW (All tab) -->
     <section id="view-list" class="view hidden">
       <div class="list-toolbar">
-        <input id="list-search" type="search" class="search-input" placeholder="Sohbet veya model ara…" autocomplete="off">
-        <select id="list-sort" class="sort-select" aria-label="Sıralama">
-          <option value="recent">Son aktif</option>
-          <option value="usage">Doluluk %</option>
-          <option value="tokens">Token</option>
+        <input id="list-search" type="search" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Search conversations or models…" autocomplete="off">
+        <select id="list-sort" class="sort-select" data-i18n-aria="sortAria" aria-label="Sort order">
+          <option value="recent" data-i18n="sortRecent">Most recent</option>
+          <option value="usage" data-i18n="sortUsage">Usage %</option>
+          <option value="tokens" data-i18n="sortTokens">Tokens</option>
         </select>
       </div>
       <div id="list-summary" class="list-summary mono muted"></div>

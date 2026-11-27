@@ -1,7 +1,7 @@
 {
   "name": "context-window",
   "displayName": "Context Window",
-  "description": "AI Limits tarzı canlı bağlam penceresi izleyici: aktif sohbet ve tüm Antigravity sohbetleri için doluluk halkası, cache hit, timeline, Top Spikes ve tur dökümü.",
-  "version": "2.1.0",
+  "description": "Live context window monitor for Google Antigravity: fill ring, cache hit rate, token breakdown, context runway, timeline, top spikes, and all conversations.",
+  "version": "2.2.0",
   "logo": "assets/logo.svg"
 }
