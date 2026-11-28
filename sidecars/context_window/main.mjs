@@ -1,5 +1,5 @@
 /**
- * Antigravity Context Window sidecar backend (v2.2.0).
+ * Antigravity Context Window sidecar backend (v3.0.0).
  *
  * Read-only observer of Google Antigravity transcripts:
  *   <appData>/brain/<conversationId>/.system_generated/logs/transcript.jsonl
@@ -15,7 +15,7 @@
 import { access, readdir, readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -93,7 +93,7 @@ async function findTranscriptPath(convId) {
 // Formatting & inference helpers
 // ---------------------------------------------------------------------------
 
-function inferContextLimit(model, maxSeenTotal = 0) {
+export function inferContextLimit(model, maxSeenTotal = 0) {
   const m = String(model || '').toLowerCase();
   if (m.includes('gemini')) return 1_000_000;
   if (m.includes('claude')) return maxSeenTotal > 200_000 ? 1_000_000 : 200_000;
@@ -102,7 +102,7 @@ function inferContextLimit(model, maxSeenTotal = 0) {
   return 1_000_000;
 }
 
-function formatModelLabel(model) {
+export function formatModelLabel(model) {
   if (!model) return 'Unknown';
   return String(model)
     .replace(/^models\//i, '')
@@ -111,7 +111,15 @@ function formatModelLabel(model) {
     .join(' ');
 }
 
-function cleanSnippet(raw, maxLen = 68) {
+export function inferModelFamily(modelOrLabel) {
+  const m = String(modelOrLabel || '').toLowerCase();
+  if (m.includes('gemini')) return 'Gemini';
+  if (m.includes('claude')) return 'Claude';
+  if (m.includes('gpt') || /\bo[134]\b/.test(m)) return 'GPT';
+  return 'Other';
+}
+
+export function cleanSnippet(raw, maxLen = 68) {
   if (!raw) return '';
   let text = String(raw);
   const m = text.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/i);
@@ -121,7 +129,7 @@ function cleanSnippet(raw, maxLen = 68) {
   return text.length > maxLen ? text.slice(0, maxLen - 3) + '…' : text;
 }
 
-function extractAgyToolSummary(toolCalls) {
+export function extractAgyToolSummary(toolCalls) {
   if (!Array.isArray(toolCalls) || !toolCalls.length) return [];
   return toolCalls.map((tc) => {
     const name = String(tc?.name || tc?.tool || 'tool');
@@ -274,7 +282,7 @@ async function parseAgyTranscript(convId, filePath, knownStat = null) {
 // Result Builder (with Token Breakdown & Context Runway)
 // ---------------------------------------------------------------------------
 
-function buildResult({
+export function buildResult({
   source,
   conversationId,
   title,
@@ -343,6 +351,93 @@ function buildResult({
     alertLevel,
   };
 
+  // Compactions, cumulative cache savings, tool impact & model switches
+  const compactions = [];
+  const toolStats = new Map();
+  const modelMap = new Map();
+  let totalCachedRead = 0;
+  let totalFreshInput = 0;
+  let totalPositiveDelta = 0;
+
+  const timeline = turns.map((t, i) => {
+    const prev = i > 0 ? turns[i - 1] : null;
+    const prevTotal = prev ? prev.total : 0;
+    const isCompaction = Boolean(
+      prev && prevTotal > 0 && t.delta < 0 && Math.abs(t.delta) >= Math.max(5_000, prevTotal * 0.15),
+    );
+    if (isCompaction) {
+      compactions.push({
+        turnNumber: t.turnNumber,
+        stepIndex: t.stepIndex,
+        freed: Math.abs(t.delta),
+        before: prevTotal,
+        after: t.total,
+        createdAt: t.createdAt,
+      });
+    }
+
+    const modelChanged = Boolean(prev && t.model && prev.model && t.model !== prev.model);
+    if (t.model) {
+      const entry = modelMap.get(t.model) || { id: t.model, label: formatModelLabel(t.model), turns: 0 };
+      entry.turns += 1;
+      modelMap.set(t.model, entry);
+    }
+
+    totalCachedRead += t.cached || 0;
+    totalFreshInput += t.uncached || 0;
+
+    if (t.delta > 0) {
+      totalPositiveDelta += t.delta;
+      const srcTools = t.causedBy.length ? t.causedBy : t.tools;
+      const names = srcTools.length
+        ? srcTools.map((x) => x.name || 'tool')
+        : [t.turnNumber === 1 ? 'system_prompt' : 'user_message'];
+      const share = t.delta / names.length;
+      for (const name of names) {
+        const cur = toolStats.get(name) || { tool: name, tokens: 0, calls: 0 };
+        cur.tokens += share;
+        cur.calls += 1;
+        toolStats.set(name, cur);
+      }
+    }
+
+    return {
+      turnNumber: t.turnNumber,
+      stepIndex: t.stepIndex,
+      createdAt: t.createdAt,
+      model: t.model,
+      modelLabel: formatModelLabel(t.model),
+      total: t.total,
+      cached: t.cached,
+      uncached: t.uncached,
+      out: t.out,
+      thinking: t.thinking,
+      hitPct: t.hitPct,
+      delta: t.delta,
+      toolCount: t.tools.length,
+      tools: t.tools.slice(0, 4),
+      causedBy: t.causedBy.slice(0, 4),
+      isCompaction,
+      modelChanged,
+    };
+  });
+
+  const totalInputRead = totalCachedRead + totalFreshInput;
+  const cacheSavingsPct = totalInputRead > 0 ? Math.round((totalCachedRead / totalInputRead) * 1000) / 10 : 0;
+  const totalFreedTokens = compactions.reduce((acc, c) => acc + c.freed, 0);
+
+  const toolImpact = [...toolStats.values()]
+    .sort((a, b) => b.tokens - a.tokens)
+    .slice(0, 6)
+    .map((entry) => ({
+      tool: entry.tool,
+      tokens: Math.round(entry.tokens),
+      calls: entry.calls,
+      pct: totalPositiveDelta > 0 ? Math.round((entry.tokens / totalPositiveDelta) * 1000) / 10 : 0,
+    }));
+
+  const modelsUsed = [...modelMap.values()];
+
   const spikeCandidates = turns
     .filter((t, idx) => t.delta > 0 && (turns.length <= 2 || idx > 0))
     .sort((a, b) => b.delta - a.delta)
@@ -392,37 +487,34 @@ function buildResult({
       outputTokens: totalOutputTokens,
       thinkingTokens: totalThinkingTokens,
       durationMs,
+      totalCachedRead,
+      totalFreshInput,
+      cacheSavingsPct,
+      compactionCount: compactions.length,
+      totalFreedTokens,
     },
+    compactions,
+    toolImpact,
+    modelsUsed,
     topSpikes: spikeCandidates,
-    timeline: turns.map((t) => ({
-      turnNumber: t.turnNumber,
-      stepIndex: t.stepIndex,
-      createdAt: t.createdAt,
-      model: t.model,
-      modelLabel: formatModelLabel(t.model),
-      total: t.total,
-      cached: t.cached,
-      uncached: t.uncached,
-      out: t.out,
-      thinking: t.thinking,
-      hitPct: t.hitPct,
-      delta: t.delta,
-      toolCount: t.tools.length,
-    })),
+    timeline,
   };
 }
 
-function summarizeSession(d) {
+export function summarizeSession(d) {
   return {
     source: d.source,
     conversationId: d.conversationId,
     title: d.title,
     modelLabel: d.modelLabel || '',
+    modelFamily: inferModelFamily(d.model || d.modelLabel),
     usagePct: d.current?.usagePct ?? 0,
     total: d.current?.total ?? 0,
     cached: d.current?.cached ?? 0,
     uncached: d.current?.uncached ?? 0,
     cacheHitPct: d.current?.cacheHitPct ?? 0,
+    cacheSavingsPct: d.totals?.cacheSavingsPct ?? 0,
+    compactionCount: d.totals?.compactionCount ?? 0,
     contextLimit: d.contextLimit ?? 1_000_000,
     turns: d.totals?.turns ?? 0,
     tools: d.totals?.tools ?? 0,
@@ -523,10 +615,10 @@ function buildDemoTurnSequence({ model, startMs, stepMs, specs }) {
   };
 }
 
-function createDemoDataset() {
+export function createDemoDataset() {
   const now = Date.now();
 
-  // 1) Active conversation: ~78.0% full (warn) with rich breakdown & runway
+  // 1) Active conversation: ~78.0% full (warn) with a mid-session compaction, rich breakdown & runway
   const s1 = buildDemoTurnSequence({
     model: 'gemini-2.5-pro',
     startMs: now - 26 * 60_000,
@@ -535,14 +627,14 @@ function createDemoDataset() {
       { cached: 0, uncached: 185_000, out: 1_900, thinking: 1_200, tools: [['read_file', 'auth-middleware.ts'], ['grep_search', 'verifyAccessToken']] },
       { cached: 185_000, uncached: 112_000, out: 2_800, thinking: 1_800, tools: [['read_file', 'session-store.ts'], ['read_file', 'jwt-keys.ts']] },
       { cached: 294_000, uncached: 118_000, out: 3_400, thinking: 2_100, tools: [['run_command', 'npm test -- auth']] },
-      { cached: 410_000, uncached: 98_000, out: 2_600, thinking: 1_500, tools: [['read_file', 'refresh-handler.ts'], ['read_file', 'cookie-policy.ts']] },
-      { cached: 506_000, uncached: 96_000, out: 3_100, thinking: 2_000, tools: [['edit_file', 'auth-middleware.ts'], ['edit_file', 'session-store.ts']] },
-      { cached: 600_000, uncached: 82_000, out: 2_900, thinking: 1_600, tools: [['run_command', 'npm run test:integration']] },
-      { cached: 681_000, uncached: 59_000, out: 3_500, thinking: 1_900, tools: [['read_file', 'rate-limiter.ts']] },
-      { cached: 738_000, uncached: 10_000, out: 2_200, thinking: 1_400, tools: [['edit_file', 'refresh-handler.ts']] },
-      { cached: 747_000, uncached: 9_000, out: 2_700, thinking: 1_600, tools: [['run_command', 'npm test -- --coverage']] },
-      { cached: 755_000, uncached: 8_200, out: 3_100, thinking: 1_800, tools: [['edit_file', 'jwt-keys.ts']] },
-      { cached: 762_000, uncached: 8_800, out: 3_600, thinking: 2_100, tools: [['read_file', 'auth.spec.ts']] },
+      { cached: 410_000, uncached: 128_000, out: 2_600, thinking: 1_500, tools: [['read_file', 'refresh-handler.ts'], ['read_file', 'cookie-policy.ts']] },
+      { cached: 536_000, uncached: 146_000, out: 3_100, thinking: 2_000, tools: [['edit_file', 'auth-middleware.ts'], ['edit_file', 'session-store.ts']] },
+      { cached: 680_000, uncached: 14_000, out: 2_900, thinking: 1_600, tools: [['run_command', 'npm run test:integration']] },
+      { cached: 280_000, uncached: 30_000, out: 3_500, thinking: 1_900, tools: [['read_file', 'rate-limiter.ts']] },
+      { cached: 308_000, uncached: 122_000, out: 2_200, thinking: 1_400, tools: [['edit_file', 'refresh-handler.ts']] },
+      { cached: 428_000, uncached: 118_000, out: 2_700, thinking: 1_600, tools: [['run_command', 'npm test -- --coverage']] },
+      { cached: 544_000, uncached: 108_000, out: 3_100, thinking: 1_800, tools: [['edit_file', 'jwt-keys.ts']] },
+      { cached: 650_000, uncached: 82_000, out: 3_600, thinking: 2_100, tools: [['read_file', 'auth.spec.ts']] },
       { cached: 716_000, uncached: 64_000, out: 14_400, thinking: 6_800, tools: [['run_command', 'npm run lint && npm test']] },
     ],
   });
@@ -806,8 +898,14 @@ async function runSidecarApp() {
   app.run();
 }
 
-if (DEMO_MODE) {
-  await runDemoServer();
-} else {
-  await runSidecarApp();
+const isMain =
+  Boolean(process.argv[1]) &&
+  resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+
+if (isMain) {
+  if (DEMO_MODE) {
+    await runDemoServer();
+  } else {
+    await runSidecarApp();
+  }
 }

@@ -1,6 +1,10 @@
 {
   "name": "context_window",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "type": "module",
-  "description": "Live Context Window sidecar for Antigravity"
+  "description": "Live Context Window sidecar for Antigravity",
+  "scripts": {
+    "demo": "node main.mjs --demo",
+    "test": "node --test test/context.test.mjs"
+  }
 }
