@@ -1,0 +1,20 @@
+{
+  "name": "context-window-local",
+  "interface": {
+    "displayName": "Context Window"
+  },
+  "plugins": [
+    {
+      "name": "codex-context-window",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex-context-window"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

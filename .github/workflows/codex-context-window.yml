@@ -1,0 +1,54 @@
+name: Codex Context Window
+
+on:
+  push:
+    paths:
+      - 'codex/**'
+      - '.github/workflows/codex-context-window.yml'
+  pull_request:
+    paths:
+      - 'codex/**'
+      - '.github/workflows/codex-context-window.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node.js ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 22, 24, 26]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Check panel script syntax
+        run: node --check codex/plugins/codex-context-window/panel/app.js
+      - name: Test panel and synthetic demo
+        working-directory: codex/plugins/codex-context-window/panel
+        run: node --test
+      - name: Check POSIX installer syntax
+        if: runner.os != 'Windows' && matrix.node == 24
+        run: sh -n codex/install.sh
+      - name: Check Windows launcher and installer syntax
+        if: runner.os == 'Windows' && matrix.node == 24
+        shell: powershell
+        run: |
+          $paths = @('codex/install.ps1', 'codex/plugins/codex-context-window/panel/launch.ps1')
+          foreach ($path in $paths) {
+              $tokens = $null
+              $errors = $null
+              [System.Management.Automation.Language.Parser]::ParseFile(
+                  (Resolve-Path -LiteralPath $path).Path, [ref]$tokens, [ref]$errors
+              ) | Out-Null
+              if ($errors) { throw "${path}: $($errors.Message -join ', ')" }
+          }

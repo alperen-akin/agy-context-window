@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "codex-context-window",
+  "version": "0.2.0",
+  "description": "See Codex context usage, token counts and prompt cache activity in a local browser panel.",
+  "repository": "https://github.com/alperen-akin/agy-context-window",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "Context Window for Codex",
+        "shortDescription": "Local Codex context usage panel",
+        "category": "Developer Tools",
+        "logo": "./logo.svg",
+        "defaultPrompt": ["Context Window panelini aç"]
+      }
+    }
+  }
+}

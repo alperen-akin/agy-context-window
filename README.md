@@ -8,6 +8,8 @@
 
 Track real-time context usage, prompt cache savings, compaction events, tool-attributed context growth, and remaining turns before compaction—without leaving your conversation.
 
+There is also a [Context Window package for Codex](codex/README.md), with an automatic session hook, a local dashboard, and a synthetic demo.
+
 <p align="center">
   <img src="docs/screenshot-dark.png" alt="Context Window — Dark Theme" width="46%" />
   &nbsp;&nbsp;

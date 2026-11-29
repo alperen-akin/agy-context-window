@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="tr" data-preset="modern" data-motion="lively">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Context Window for Codex</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <!-- Minimal Top Navigation -->
+    <nav class="nav-bar" role="tablist" data-i18n-aria="navAria" aria-label="View selection">
+      <div class="seg-group">
+        <button type="button" class="seg-btn active" data-tab="detail" role="tab" aria-selected="true" data-i18n="tabActive">Son sohbet</button>
+        <button type="button" class="seg-btn" data-tab="all" role="tab" aria-selected="false">
+          <span data-i18n="tabAll">Yakın oturumlar</span> <span id="badge-all" class="seg-count tabular"></span>
+        </button>
+      </div>
+      <div class="nav-right">
+        <span id="demo-badge" class="live-badge hidden" data-i18n="demoLabel">Demo</span>
+        <span id="live-badge" class="live-badge" data-i18n-title="liveTitle" title="Auto-refreshes live">
+          <span class="live-dot"></span><span data-i18n="liveLabel">Live</span>
+        </span>
+        <button id="settings-toggle" type="button" class="gear-btn" data-i18n-title="settingsTitle" title="Appearance & Settings" aria-label="Settings" aria-expanded="false">⚙</button>
+      </div>
+    </nav>
+
+    <!-- DETAIL VIEW -->
+    <section id="view-detail" class="view">
+      <header class="header">
+        <div class="header-top">
+          <div class="title-wrap">
+            <h1 id="detail-title" class="detail-title" data-i18n="loading">Loading…</h1>
+            <div class="subline">
+              <span id="model-pill" class="model-pill">—</span>
+              <span class="dot">·</span>
+              <span id="updated-ago" class="muted">—</span>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button id="back-active-btn" type="button" class="icon-btn hidden" data-i18n="backActive" data-i18n-title="backActiveTitle" title="Return to active conversation">Active</button>
+            <button id="copy-btn" type="button" class="icon-btn mono" data-i18n="copyContext" data-i18n-title="copyContextTitle" title="Copy context summary">/context</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="empty-state" class="empty hidden">
+        <p class="empty-title" data-i18n="emptyTitle">No context data yet</p>
+        <p class="empty-desc" data-i18n="emptyDesc">Token usage will appear here live once this session receives a model response.</p>
+      </div>
+
+      <div id="dashboard" class="dashboard hidden">
+        <!-- Threshold Alert Banner (75%+ warn / 90%+ critical) -->
+        <div id="alert-banner" class="alert-banner hidden" role="status" aria-live="polite">
+          <div class="alert-text-wrap">
+            <span class="alert-dot"></span>
+            <span id="alert-message" class="alert-message"></span>
+          </div>
+          <button id="copy-compact-btn" type="button" class="alert-copy-btn mono" data-i18n="copyCompact" data-i18n-title="copyCompactTitle" title="Copy /compact command">Copy /compact</button>
+        </div>
+
+        <!-- Unified Hero Card (Liquid Wave Ring + Breakdown + Metrics Strip + Runway) -->
+        <section id="hero-card" class="card hero-card" data-level="ok">
+          <div class="hero-grid">
+            <div id="ring-wrap" class="ring-wrap" data-level="ok" data-i18n-aria="ringAria" aria-label="Context fill ring">
+              <svg class="ring-svg" viewBox="0 0 100 100">
+                <defs>
+                  <clipPath id="cw-ring-clip">
+                    <circle cx="50" cy="50" r="34" />
+                  </clipPath>
+                </defs>
+                <circle class="liquid-inner-bg" cx="50" cy="50" r="34" />
+                <g clip-path="url(#cw-ring-clip)">
+                  <g id="ring-liquid-level" transform="translate(0, 86)">
+                    <path class="liquid-wave-back" d="M0,0 Q12.5,3.5 25,0 T50,0 T75,0 T100,0 T125,0 T150,0 T175,0 T200,0 V100 H0 Z" />
+                    <path class="liquid-wave-front" d="M0,0 Q12.5,-3.5 25,0 T50,0 T75,0 T100,0 T125,0 T150,0 T175,0 T200,0 V100 H0 Z" />
+                  </g>
+                </g>
+                <g transform="rotate(-90 50 50)">
+                  <circle class="ring-track" cx="50" cy="50" r="40" />
+                  <circle id="ring-uncached" class="ring-fill ring-uncached" cx="50" cy="50" r="40" stroke-dasharray="251.33" stroke-dashoffset="251.33" />
+                  <circle id="ring-cached" class="ring-fill ring-cached" cx="50" cy="50" r="40" stroke-dasharray="251.33" stroke-dashoffset="251.33" />
+                </g>
+              </svg>
+              <div class="ring-center">
+                <span id="usage-pct" class="ring-pct mono">0.0%</span>
+                <span class="ring-sub" data-i18n="ringFull">ham doluluk</span>
+              </div>
+            </div>
+
+            <div class="hero-info">
+              <div class="hero-top-row">
+                <div class="hero-frac">
+                  <span id="usage-total" class="mono hero-total">0</span>
+                  <span class="hero-limit mono"> / </span>
+                  <span id="usage-limit" class="mono hero-limit">1M</span>
+                </div>
+              </div>
+
+              <div id="breakdown-bar" class="breakdown-bar" data-i18n-aria="breakdownAria" aria-label="Token breakdown"></div>
+              <div id="hero-legend" class="hero-legend"></div>
+            </div>
+          </div>
+
+          <!-- Integrated 3-Column Metrics Strip -->
+          <div class="hero-metrics">
+            <div class="metric-cell">
+              <div class="metric-label" data-i18n="kpiHitLabel">Cache Hit</div>
+              <div id="kpi-hit" class="metric-value mono ok-text">0%</div>
+              <div id="kpi-hit-sub" class="metric-sub" data-i18n="kpiHitSub">last turn</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label" data-i18n="kpiOutLabel">Output</div>
+              <div id="kpi-out" class="metric-value mono">0</div>
+              <div id="kpi-out-sub" class="metric-sub" data-i18n="kpiOutSub">total tokens</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label" data-i18n="kpiActLabel">Activity</div>
+              <div id="kpi-turns" class="metric-value">0 turns</div>
+              <div id="kpi-duration" class="metric-sub">—</div>
+            </div>
+          </div>
+
+          <!-- Runway & Status Footer -->
+          <div id="hero-footer" class="hero-footer hidden">
+            <div id="runway-row" class="runway-row hidden">
+              <span id="runway-dot" class="runway-dot"></span>
+              <span id="runway-text" class="runway-text"></span>
+            </div>
+            <div id="hero-badges" class="hero-badges hidden"></div>
+          </div>
+        </section>
+
+        <!-- Smooth Timeline Chart + Interactive Turn Inspector -->
+        <section id="timeline-card" class="card" data-level="ok">
+          <div class="section-head">
+            <h2 class="section-title" data-i18n="timelineTitle">Timeline</h2>
+            <span id="chart-hover" class="chart-hover" data-i18n="chartHoverHint">Hover or click a turn</span>
+          </div>
+          <div id="chart-wrap" class="chart-wrap"></div>
+          <div id="turn-inspector" class="turn-inspector hidden"></div>
+        </section>
+
+        <!-- Spikes and turn history -->
+        <section id="details-card" class="card">
+          <div class="section-head">
+            <div class="mini-tabs" role="tablist">
+              <button type="button" class="mini-tab active" data-detail-tab="spikes" role="tab" aria-selected="true" data-i18n="spikesTitle">Spikes</button>
+              <button type="button" class="mini-tab" data-detail-tab="turns" role="tab" aria-selected="false">
+                <span data-i18n="ledgerTitle">Turns</span>
+                <span id="ledger-count" class="tab-count">(0)</span>
+              </button>
+            </div>
+            <span id="details-sub" class="details-sub" data-i18n="spikesSub">Top 5</span>
+          </div>
+
+          <div id="spikes-list" class="spikes-list"></div>
+          <div id="ledger-panel" class="table-wrap hidden">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th data-i18n="colTotal">Total</th>
+                  <th data-i18n="colCache">Cache</th>
+                  <th data-i18n="colUncached">Uncached</th>
+                  <th data-i18n="colHit">Hit</th>
+                  <th data-i18n="colDelta">Delta</th>
+                  <th data-i18n="colOut">Out</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- LIST VIEW (All tab) -->
+    <section id="view-list" class="view hidden">
+      <div id="all-overview" class="all-overview hidden"></div>
+      <div class="list-toolbar">
+        <input id="list-search" type="search" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Search conversations or models…" autocomplete="off">
+        <select id="list-sort" class="sort-select" data-i18n-aria="sortAria" aria-label="Sort order">
+          <option value="recent" data-i18n="sortRecent">Most recent</option>
+          <option value="usage" data-i18n="sortUsage">Usage %</option>
+          <option value="tokens" data-i18n="sortTokens">Tokens</option>
+        </select>
+      </div>
+      <div id="filter-chips" class="filter-chips hidden"></div>
+      <div id="list-summary" class="list-summary"></div>
+      <div id="sessions-list" class="sessions-list"></div>
+    </section>
+
+    <!-- SETTINGS DRAWER (AILimits v2.1.0 style) -->
+    <section id="view-settings" class="view hidden">
+      <div class="settings-head">
+        <button id="settings-back" type="button" class="icon-btn" data-i18n="settingsBack">← Back</button>
+        <h2 class="settings-title" data-i18n="settingsHeading">Appearance</h2>
+      </div>
+
+      <div class="card">
+        <div class="settings-label" data-i18n="presetSection">Style Preset</div>
+        <div class="preset-grid">
+          <button type="button" class="preset-card active" data-preset="modern">
+            <div class="preset-top">
+              <span class="preset-name">Modern</span>
+              <span class="preset-check">✓</span>
+            </div>
+            <span class="preset-tag" data-i18n="presetModernTag">Crisp dark & lime</span>
+            <span class="preset-swatches">
+              <i class="preset-dot" style="background:#141416"></i>
+              <i class="preset-dot" style="background:#9be15d"></i>
+              <i class="preset-dot" style="background:#6fd08c"></i>
+              <i class="preset-dot" style="background:#f2b544"></i>
+            </span>
+          </button>
+
+          <button type="button" class="preset-card" data-preset="minimal">
+            <div class="preset-top">
+              <span class="preset-name">Minimal</span>
+              <span class="preset-check">✓</span>
+            </div>
+            <span class="preset-tag" data-i18n="presetMinimalTag">Mono Swiss grid</span>
+            <span class="preset-swatches">
+              <i class="preset-dot" style="background:#090909"></i>
+              <i class="preset-dot" style="background:#ededed"></i>
+              <i class="preset-dot" style="background:#8b8b94"></i>
+              <i class="preset-dot" style="background:#f2b544"></i>
+            </span>
+          </button>
+
+          <button type="button" class="preset-card" data-preset="kawaii">
+            <div class="preset-top">
+              <span class="preset-name">Kawaii</span>
+              <span class="preset-check">✓</span>
+            </div>
+            <span class="preset-tag" data-i18n="presetKawaiiTag">Pastel plum & pink</span>
+            <span class="preset-swatches">
+              <i class="preset-dot" style="background:#2c1826"></i>
+              <i class="preset-dot" style="background:#ff7eb6"></i>
+              <i class="preset-dot" style="background:#8fe0bd"></i>
+              <i class="preset-dot" style="background:#ffc46b"></i>
+            </span>
+          </button>
+
+          <button type="button" class="preset-card" data-preset="goofy">
+            <div class="preset-top">
+              <span class="preset-name">Goofy</span>
+              <span class="preset-check">✓</span>
+            </div>
+            <span class="preset-tag" data-i18n="presetGoofyTag">Bold comic pop</span>
+            <span class="preset-swatches">
+              <i class="preset-dot" style="background:#3b1763"></i>
+              <i class="preset-dot" style="background:#c6ff00"></i>
+              <i class="preset-dot" style="background:#ff5c00"></i>
+              <i class="preset-dot" style="background:#7dff7a"></i>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-rows">
+        <div class="setting-row">
+          <span class="setting-name" data-i18n="settingTheme">Theme</span>
+          <div class="seg-control" data-setting="theme">
+            <button type="button" class="seg-opt active" data-val="auto" data-i18n="themeAuto">Auto</button>
+            <button type="button" class="seg-opt" data-val="dark" data-i18n="themeDark">Dark</button>
+            <button type="button" class="seg-opt" data-val="light" data-i18n="themeLight">Light</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-name" data-i18n="settingMotion">Motion</span>
+          <div class="seg-control" data-setting="motion">
+            <button type="button" class="seg-opt active" data-val="lively" data-i18n="motionLively">Lively</button>
+            <button type="button" class="seg-opt" data-val="off" data-i18n="motionOff">Off</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-name" data-i18n="settingLanguage">Language</span>
+          <div class="seg-control" data-setting="lang">
+            <button type="button" class="seg-opt active" data-val="en">EN</button>
+            <button type="button" class="seg-opt" data-val="tr">TR</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

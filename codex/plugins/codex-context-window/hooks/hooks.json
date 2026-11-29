@@ -1,0 +1,19 @@
+{
+  "description": "Follow new Codex chats in the local Context Window panel.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$PLUGIN_ROOT/panel/start.mjs\" --session-start",
+            "commandWindows": "node (Join-Path $env:PLUGIN_ROOT 'panel/start.mjs') --session-start",
+            "async": true,
+            "timeout": 12
+          }
+        ]
+      }
+    ]
+  }
+}
